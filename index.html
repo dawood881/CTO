@@ -1,0 +1,586 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bits for Babies - Internet Speed Test</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --snail-blue:      #7CB9E8;
+            --turtle-green:    #77DD77;
+            --bunny-pink:      #FFB7C5;
+            --cheetah-orange:  #FFB347;
+            --rocket-red:      #FF6B6B;
+            
+            --tip-blue:       #4A90D9;
+            --tip-green:      #77DD77;
+            --tip-orange:     #FFB347;
+            --tip-pink:       #FFB7C5;
+            --qa-purple:      #A78BFA;
+            --qa-teal:        #6FD4C8;
+
+            --bg-light:        #F0F8FF;
+            --bg-white:        #FFFFFF;
+            --text-dark:       #2D3436;
+            --text-light:      #636E72;
+            --current-theme:   var(--bunny-pink);
+        }
+
+        body {
+            font-family: 'Fredoka', sans-serif;
+            background-color: var(--bg-light);
+            color: var(--text-dark);
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+            transition: background-color 0.5s ease;
+            padding: 40px 20px;
+        }
+
+        .main-content {
+            width: 100%;
+            max-width: 800px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 60px;
+        }
+
+        #app-container {
+            width: 100%;
+            max-width: 400px;
+            min-height: 550px;
+            background: var(--bg-white);
+            border-radius: 32px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 40px 20px;
+            box-sizing: border-box;
+            text-align: center;
+        }
+
+        h1 {
+            font-size: 32px;
+            margin: 0 0 20px 0;
+            color: var(--text-dark);
+        }
+
+        h2 {
+            font-size: 36px;
+            margin-bottom: 30px;
+            text-align: center;
+        }
+
+        /* Loading Screen */
+        #loading-screen {
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            flex: 1;
+        }
+
+        .spinner {
+            width: 120px;
+            height: 120px;
+            border: 8px solid #eee;
+            border-top: 8px solid var(--current-theme);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-bottom: 30px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .bobbing-animal {
+            font-size: 60px;
+            animation: bob 2s ease-in-out infinite;
+            margin-top: 20px;
+        }
+
+        @keyframes bob {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-20px); }
+        }
+
+        /* Result Screen */
+        #result-screen {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            width: 100%;
+        }
+
+        #animal-hero {
+            width: 200px;
+            height: 200px;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        #animal-hero img {
+            max-width: 100%;
+            max-height: 100%;
+            object-fit: contain;
+        }
+
+        #speed-value {
+            font-size: 72px;
+            font-weight: 700;
+            line-height: 1;
+            margin: 0;
+        }
+
+        #speed-unit {
+            font-size: 24px;
+            color: var(--text-light);
+            margin-bottom: 10px;
+        }
+
+        #friendly-msg {
+            font-size: 24px;
+            font-weight: 500;
+            margin-bottom: 30px;
+            min-height: 1.5em;
+        }
+
+        /* Speed Meter */
+        #meter-container {
+            width: 100%;
+            max-width: 300px;
+            height: 16px;
+            background: #eee;
+            border-radius: 8px;
+            margin-bottom: 10px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        #meter-fill {
+            height: 100%;
+            width: 0%;
+            background: var(--current-theme);
+            border-radius: 8px;
+            transition: width 1s ease-out, background-color 0.5s ease;
+        }
+
+        #meter-labels {
+            width: 100%;
+            max-width: 300px;
+            display: flex;
+            justify-content: space-between;
+            font-size: 14px;
+            color: var(--text-light);
+            margin-bottom: 30px;
+        }
+
+        button {
+            background-color: var(--current-theme);
+            color: white;
+            border: none;
+            padding: 16px 40px;
+            font-size: 20px;
+            font-weight: 600;
+            border-radius: 32px;
+            cursor: pointer;
+            transition: transform 0.2s, background-color 0.5s;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+
+        button:hover {
+            transform: scale(1.05);
+        }
+
+        button:active {
+            transform: scale(0.95);
+        }
+
+        /* Initial State */
+        #start-screen {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            flex: 1;
+        }
+
+        .placeholder-icon {
+            font-size: 100px;
+            margin-bottom: 40px;
+        }
+
+        /* Tips Section */
+        .section-container {
+            width: 100%;
+        }
+
+        .tips-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 24px;
+            width: 100%;
+        }
+
+        .tip-card {
+            background: var(--bg-white);
+            border-radius: 20px;
+            padding: 24px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+            transition: transform 0.2s;
+        }
+
+        .tip-card:hover {
+            transform: translateY(-5px);
+        }
+
+        .tip-icon {
+            width: 80px;
+            height: 80px;
+            margin-bottom: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 50px;
+        }
+
+        .tip-icon img {
+            max-width: 100%;
+            max-height: 100%;
+        }
+
+        .tip-card h3 {
+            font-size: 24px;
+            margin: 0 0 8px 0;
+            font-weight: 700;
+        }
+
+        .tip-card p {
+            font-size: 16px;
+            color: var(--text-light);
+            margin: 0;
+            line-height: 1.4;
+        }
+
+        /* Q&A Section */
+        .qa-container {
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .qa-item {
+            background: #F8F9FA;
+            border-radius: 16px;
+            overflow: hidden;
+            width: 100%;
+        }
+
+        .qa-question {
+            padding: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            cursor: pointer;
+            font-size: 20px;
+            font-weight: 700;
+            color: var(--text-dark);
+            user-select: none;
+        }
+
+        .qa-question::after {
+            content: '▼';
+            font-size: 14px;
+            transition: transform 0.3s;
+        }
+
+        .qa-item.active .qa-question::after {
+            transform: rotate(180deg);
+        }
+
+        .qa-answer {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.3s ease-out;
+            padding: 0 20px;
+            display: flex;
+            align-items: flex-start;
+            gap: 20px;
+        }
+
+        .qa-item.active .qa-answer {
+            max-height: 500px;
+            padding: 0 20px 20px 20px;
+        }
+
+        .qa-answer-icon {
+            flex-shrink: 0;
+            width: 60px;
+            height: 60px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 40px;
+        }
+
+        .qa-answer-icon img {
+            max-width: 100%;
+            max-height: 100%;
+        }
+
+        .qa-answer-text {
+            font-size: 18px;
+            color: var(--text-light);
+            line-height: 1.6;
+            margin: 0;
+        }
+
+        .qa-answer-text strong {
+            color: var(--text-dark);
+        }
+    </style>
+</head>
+<body>
+    <div class="main-content">
+        <div id="app-container">
+            <h1>Bits for Babies</h1>
+
+            <!-- Start Screen -->
+            <div id="start-screen">
+                <div class="placeholder-icon">👶</div>
+                <div id="friendly-msg-start" style="font-size: 24px; margin-bottom: 40px;">Ready to see how fast you are?</div>
+                <button id="start-btn">GO GO GO!</button>
+            </div>
+
+            <!-- Loading Screen -->
+            <div id="loading-screen">
+                <div class="spinner"></div>
+                <div style="font-size: 24px; color: var(--text-light);">Testing your speed...</div>
+                <div class="bobbing-animal" id="loading-animal">🐌</div>
+            </div>
+
+            <!-- Result Screen -->
+            <div id="result-screen" style="display: none;">
+                <div id="animal-hero">
+                    <img id="result-img" src="" alt="Speed Animal">
+                </div>
+                <div id="speed-value">0</div>
+                <div id="speed-unit">Mbps</div>
+                <div id="friendly-msg">Just Right!</div>
+                
+                <div id="meter-container">
+                    <div id="meter-fill"></div>
+                </div>
+                <div id="meter-labels">
+                    <span>0</span>
+                    <span>Mbps</span>
+                    <span>500+</span>
+                </div>
+
+                <button id="retry-btn">Test Again!</button>
+            </div>
+        </div>
+
+        <!-- Tips Section -->
+        <div class="section-container">
+            <h2>How to go faster!</h2>
+            <div class="tips-grid">
+                <!-- Tip 1 -->
+                <div class="tip-card">
+                    <div class="tip-icon"><img src="plug-icon.png" alt="Plug icon"></div>
+                    <h3>Plug it in!</h3>
+                    <p>A cord gives the router power to send WiFi everywhere in your home. No cord = no internet!</p>
+                </div>
+                <!-- Tip 2 -->
+                <div class="tip-card">
+                    <div class="tip-icon"><img src="router-icon.png" alt="Router icon"></div>
+                    <h3>Put it in the middle!</h3>
+                    <p>Place your router in the center of your home so the WiFi can reach all your fun places.</p>
+                </div>
+                <!-- Tip 3 -->
+                <div class="tip-card">
+                    <div class="tip-icon"><img src="interference-icon.png" alt="Interference icon"></div>
+                    <h3>Not too close to walls!</h3>
+                    <p>Walls block WiFi signals. Keep your router away from thick walls so more WiFi can get through.</p>
+                </div>
+                <!-- Tip 4 -->
+                <div class="tip-card">
+                    <div class="tip-icon">📱</div>
+                    <h3>Share with others!</h3>
+                    <p>If lots of people are using WiFi at the same time, everything gets slower. Try one device at a time for the fastest speed!</p>
+                </div>
+                <!-- Tip 5 -->
+                <div class="tip-card">
+                    <div class="tip-icon">🔄</div>
+                    <h3>Turn it off and on again!</h3>
+                    <p>Sometimes the router gets tired. Turn it off, wait 10 seconds, turn it back on. It helps your internet feel fresh!</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Q&A Section -->
+        <div class="section-container">
+            <h2>What is the Internet?</h2>
+            <div class="qa-container">
+                <!-- Q1 -->
+                <div class="qa-item">
+                    <div class="qa-question">What is the internet?</div>
+                    <div class="qa-answer">
+                        <div class="qa-answer-icon"><img src="library-icon.png" alt="Library"></div>
+                        <p class="qa-answer-text">Imagine a <strong>big library</strong> where instead of books, there are pictures, videos, and games! 📚<br><br>The internet is like a magical road that connects all computers and tablets in the whole world!</p>
+                    </div>
+                </div>
+                <!-- Q2 -->
+                <div class="qa-item">
+                    <div class="qa-question">How does the internet travel?</div>
+                    <div class="qa-answer">
+                        <div class="qa-answer-icon"><img src="tube-icon.png" alt="Tube"></div>
+                        <p class="qa-answer-text">The internet travels through special cables underground and under the ocean! 🌊<br><br>It's kind of like a <strong>long tube of toys</strong> — when you ask for something online, the toys slide through the tube to reach you.</p>
+                    </div>
+                </div>
+                <!-- Q3 -->
+                <div class="qa-item">
+                    <div class="qa-question">What is WiFi?</div>
+                    <div class="qa-answer">
+                        <div class="qa-answer-icon">📶</div>
+                        <p class="qa-answer-text">WiFi is like a <strong>friendly hug</strong> your router gives your devices! 🤗<br><br>When your tablet or phone connects to WiFi, it gets a warm hug of internet without any wires!</p>
+                    </div>
+                </div>
+                <!-- Q4 -->
+                <div class="qa-item">
+                    <div class="qa-question">Why does video sometimes stop and wait?</div>
+                    <div class="qa-answer">
+                        <div class="qa-answer-icon">🎬</div>
+                        <p class="qa-answer-text">Videos need lots of toys coming through the tube at once! 🎬<br><br>If the tube is too thin (slow internet), fewer toys can come. So the video waits for more toys — that's called <strong>'buffering'</strong>.</p>
+                    </div>
+                </div>
+                <!-- Q5 -->
+                <div class="qa-item">
+                    <div class="qa-question">What is Mbps?</div>
+                    <div class="qa-answer">
+                        <div class="qa-answer-icon">🧱</div>
+                        <p class="qa-answer-text">Mbps is like <strong>how many Legos</strong> can come to you in one second! 🧱<br><br>More Mbps = more Legos = faster internet!<br><br>
+                        🐌 1-5 = super slow<br>
+                        🐢 5-20 = slow<br>
+                        🐰 20-100 = just right!<br>
+                        🐆 100-500 = super fast!<br>
+                        🚀 500+ = SO fast!</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script type="module">
+        import { SpeedTestEngine } from './speed-engine.js';
+
+        const startScreen = document.getElementById('start-screen');
+        const loadingScreen = document.getElementById('loading-screen');
+        const resultScreen = document.getElementById('result-screen');
+        const startBtn = document.getElementById('start-btn');
+        const retryBtn = document.getElementById('retry-btn');
+        
+        const resultImg = document.getElementById('result-img');
+        const speedValue = document.getElementById('speed-value');
+        const friendlyMsg = document.getElementById('friendly-msg');
+        const meterFill = document.getElementById('meter-fill');
+        const loadingAnimal = document.getElementById('loading-animal');
+
+        const tiers = [
+            { max: 5, animal: 'Snail', emoji: '🐌', color: '#7CB9E8', msg: 'Super Slow!', sub: 'websites take forever to load', img: 'snail-speed.png' },
+            { max: 20, animal: 'Turtle', emoji: '🐢', color: '#77DD77', msg: 'Steady as a Turtle!', sub: 'videos buffer a lot', img: 'turtle-speed.png' },
+            { max: 100, animal: 'Bunny', emoji: '🐰', color: '#FFB7C5', msg: 'Just Right!', sub: 'good for most things', img: 'bunny-speed.png' },
+            { max: 500, animal: 'Cheetah', emoji: '🐆', color: '#FFB347', msg: 'Super Fast!', sub: 'everything loads instantly', img: 'cheetah-speed.png' },
+            { max: Infinity, animal: 'Rocket', emoji: '🚀', color: '#FF6B6B', msg: 'Lightning Fast!', sub: 'zoom!', img: 'rocket-speed.png' }
+        ];
+
+        function updateTheme(color) {
+            document.documentElement.style.setProperty('--current-theme', color);
+        }
+
+        async function runTest() {
+            startScreen.style.display = 'none';
+            resultScreen.style.display = 'none';
+            loadingScreen.style.display = 'flex';
+            
+            // Cycle loading animal
+            let animalIdx = 0;
+            const animalInterval = setInterval(() => {
+                animalIdx = (animalIdx + 1) % tiers.length;
+                loadingAnimal.innerText = tiers[animalIdx].emoji;
+                updateTheme(tiers[animalIdx].color);
+            }, 500);
+
+            const engine = new SpeedTestEngine({
+                onProgress: (p) => {
+                }
+            });
+
+            try {
+                const result = await engine.run();
+                clearInterval(animalInterval);
+                
+                const speed = result.speedMbps;
+                const tier = tiers.find(t => speed < t.max) || tiers[tiers.length - 1];
+
+                // Update UI
+                resultImg.src = tier.img;
+                speedValue.innerText = Math.round(speed);
+                friendlyMsg.innerHTML = `<strong>${tier.msg}</strong><br><span style="font-size: 18px; color: var(--text-light); font-weight: normal;">${tier.sub}</span>`;
+                
+                // Update Theme and Meter
+                updateTheme(tier.color);
+                const percent = Math.min((speed / 500) * 100, 100);
+                meterFill.style.width = `${percent}%`;
+
+                loadingScreen.style.display = 'none';
+                resultScreen.style.display = 'flex';
+            } catch (error) {
+                console.error(error);
+                alert('Oops! Something went wrong with the test.');
+                clearInterval(animalInterval);
+                startScreen.style.display = 'flex';
+                loadingScreen.style.display = 'none';
+            }
+        }
+
+        startBtn.addEventListener('click', runTest);
+        retryBtn.addEventListener('click', runTest);
+
+        // Q&A Accordion logic
+        document.querySelectorAll('.qa-question').forEach(question => {
+            question.addEventListener('click', () => {
+                const item = question.parentElement;
+                const isActive = item.classList.contains('active');
+                
+                // Close all others
+                document.querySelectorAll('.qa-item').forEach(otherItem => {
+                    otherItem.classList.remove('active');
+                });
+
+                if (!isActive) {
+                    item.classList.add('active');
+                }
+            });
+        });
+    </script>
+</body>
+</html>
